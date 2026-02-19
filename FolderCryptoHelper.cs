@@ -1,3 +1,8 @@
+// SecureVault
+// Copyright (c) 2026 Massimo Parisi
+// SPDX-License-Identifier: AGPL-3.0-only
+// Dual-licensed: AGPL-3.0-only or commercial. See LICENSE.
+//
 using System;
 using System.IO;
 using System.IO.Compression;

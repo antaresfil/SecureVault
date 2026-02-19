@@ -1,0 +1,25 @@
+# Build results
+bin/
+obj/
+**/bin/
+**/obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider
+.idea/
+
+# Publish / portable outputs
+publish/
+**/publish/
+SecureVaultPortable.exe
+*.pdb
+
+# OS
+.DS_Store
+Thumbs.db

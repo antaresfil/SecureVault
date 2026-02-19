@@ -1,128 +1,64 @@
-# 🔒 SecureVault
+# SecureVault
 
-SecureVault is a Windows (WPF, .NET 8) application that encrypts and decrypts **files** and **folders** into a single `.svlt` container using **AES-256-GCM** and **Argon2id**.
+**SecureVault** is a privacy-focused desktop file encryption tool for Windows built on modern, well-studied primitives:
 
-**v2.0.0 highlights**
+- **AES-256-GCM** (authenticated encryption)
+- **Argon2id** (password-based key derivation)
+- Optional **keyfile** factor (mixed into the master key; SecureVault does not store or reveal keyfile usage)
 
-* New `.svlt` **v3** format: **header authenticated** (AES-GCM AAD) and **original filename encrypted**
-* **No overwrite** by default (auto `name (1).ext` collision naming)
-* **Safe folder decrypt/extract** (ZIP Slip & path traversal mitigations)
-* **Keyfile privacy**: the app does **not** reveal whether a keyfile was used (users must remember it)
+This repository contains the **source code** for SecureVault **v2.0.1**.
 
----
+## Threat model (what it tries to protect)
 
-## 🌟 Features
+SecureVault is designed to protect files **at rest** against offline attackers who obtain a copy of the encrypted container(s), assuming:
+- the attacker does **not** have your password and (if used) your keyfile
+- the attacker can attempt password guessing (hence Argon2id)
 
-### Security
+It is **not** designed to defeat an attacker who already controls your running system (malware, keylogger, hostile admin, etc.).
 
-* **AES-256-GCM** authenticated encryption (confidentiality + integrity)
-* **Argon2id** KDF (RFC 9106) with per-file salt
-* **Header authentication (v3)** via AES-GCM **AAD** to prevent metadata tampering
-* **Filename privacy (v3)**: original filename is stored **inside the encrypted payload**
-* **No-overwrite protection** for both encrypt and decrypt outputs
-* **Safe folder extraction**: ZIP Slip mitigation during folder decrypt/extract
-* **Secure deletion (best effort)**: overwrite attempt (see note below)
+## File format compatibility
 
-### Authentication modes
+SecureVault **v2.0.1** writes **SVLT v3** containers and can read legacy **SVLT v1/v2/v3** containers.
 
-* **Password** (required)
-* **Optional keyfile**
+> Note: SecureVault intentionally does **not** store or display whether a keyfile was used. If you encrypt with a keyfile, you must keep it.
 
-  * If a keyfile was used at encryption time, the **same keyfile** must be provided to decrypt.
-  * The application intentionally does **not** indicate whether a keyfile is required.
+## Known limitations (documented, not vulnerabilities)
 
-### Inputs supported
+- **Secure delete**: overwriting cannot be guaranteed on SSDs, thin-provisioned storage, journaling FS, snapshots, etc.
+- **Large files**: files larger than **2 GB** are not supported (in-memory design).
+- **Folder encryption**: implemented via a temporary ZIP package.
 
-* **Single file** → produces `*.svlt`
-* **Folder** → folder is zipped, then encrypted to `*.svlt` (decrypt extracts safely)
+## Build
 
----
+### Requirements
+- Windows 10/11 (64-bit)
+- .NET SDK **8.0**
+- Visual Studio 2022 (optional) or `dotnet` CLI
 
-## 📋 Requirements
-
-* Windows 10/11 (64-bit)
-* .NET 8.0 Runtime (or SDK for building)
-
-### Dependencies (NuGet)
-
-* `Konscious.Security.Cryptography.Argon2`
-
----
-
-## 🧠 Security notes (important)
-
-### Keyfile privacy
-
-SecureVault avoids leaking whether a keyfile was used. Decryption errors are intentionally generic (password/keyfile incorrect *or* file corrupted).
-
-### Secure deletion disclaimer
-
-“Secure delete” is **best effort** only. On SSDs, journaling filesystems, snapshots, and wear-leveling can prevent guaranteed physical erasure. Use full-disk encryption + operational controls if you need strong deletion guarantees.
-
----
-
-## 📦 File format `.svlt`
-
-### v3 (recommended; used by default for encryption)
-
-* Magic: `SVLT`
-* Version: `3`
-* Salt (Argon2id)
-* Nonce (AES-GCM)
-* Tag (AES-GCM)
-* Ciphertext payload: `filenameLen + filenameUtf8 + fileBytes`
-* **AAD** authenticates the canonical header (magic/version/salt/nonce)
-
-### v1/v2 (legacy)
-
-* Supported **only for decryption** (backward compatibility)
-* Legacy formats may not authenticate all metadata; mitigations are applied at decrypt time (sanitization + path checks)
-
----
-
-## ▶️ Usage (GUI)
-
-1. Choose **Encrypt** or **Decrypt**
-2. Select **File** or **Folder**
-3. Enter **password** (and optionally select **keyfile**)
-4. Choose output location (outputs never overwrite; collisions create `(...1)` automatically)
-
----
-
-## 🛠️ Building
-
-### Standard build (framework-dependent)
-
-Produces an app that requires .NET 8 runtime on the target machine.
-
-```bat
-build.bat
+### CLI build
+```powershell
+dotnet restore
+dotnet build -c Release
 ```
 
-### Portable build (self-contained)
+Portable build scripts are included:
+- `build.bat`
+- `build-portable.bat`
+- `create-portable-release.bat`
 
-Produces a self-contained portable build (no .NET runtime required on target).
+## Security disclosures
 
-```bat
-build-portable.bat
-```
+See **SECURITY.md** for responsible disclosure.
 
-### Release packaging helpers
+## License (dual licensing)
 
-Optional helper scripts (if present in this repo):
+SecureVault is **dual-licensed**:
 
-* `create-portable-release.bat`
-* `create-source-package.bat`
+1) **AGPL-3.0-only** (Open Source)
+2) **Commercial license** (for closed-source / proprietary distribution)
 
----
+See:
+- `LICENSES/LICENSE-AGPL-3.0.txt`
+- `LICENSES/LICENSE-COMMERCIAL.md`
 
-## 🧭 Roadmap (technical)
-
-* **Streaming / chunked format** (avoid whole-file-in-RAM for very large files)
-* Further UX hardening around edge cases (permissions, long paths, locked files)
-
----
-
-## 📝 License
-
-See the repository license file (if present). If none is included yet, treat this project as “all rights reserved” until a license is added.
+If you need a commercial license, contact: **mpsecurevault@noxfarm.com**

@@ -1,23 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+        <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+<OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
-    <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
-    <AssemblyName>SecureVault</AssemblyName>
-    <Version>2.0.0</Version>
-    <AssemblyVersion>2.0.0.0</AssemblyVersion>
-    <FileVersion>2.0.0.0</FileVersion>
-    <InformationalVersion>2.0.0</InformationalVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+<UseWPF>true</UseWPF>
+<AssemblyName>SecureVault</AssemblyName>
+    <Version>2.0.1</Version>
+    <AssemblyVersion>2.0.1.0</AssemblyVersion>
+    <FileVersion>2.0.1.0</FileVersion>
+    <InformationalVersion>2.0.1</InformationalVersion>
     <Authors>Massimo Parisi</Authors>
     <Company>Massimo Parisi</Company>
     <Product>SecureVault</Product>
-    <Copyright>Copyright © 2026 Massimo Parisi</Copyright>
-    <Description>File encryption utility with password and optional keyfile support.</Description>
+    <Copyright>Copyright (c) 2026 Massimo Parisi</Copyright>
+    <Description>Privacy-focused desktop file encryption tool (AES-256-GCM + Argon2id) with optional keyfile factor.</Description>
     <ApplicationIcon>Resources\SecureVault.ico</ApplicationIcon>
     <Win32Icon>Resources\SecureVault.ico</Win32Icon>
+    <!-- Required for in-place password string zeroing in MainWindow.xaml.cs -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 </PropertyGroup>
 
   <ItemGroup>

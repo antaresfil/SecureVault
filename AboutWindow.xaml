@@ -143,7 +143,7 @@
                         <TextBlock TextWrapping="Wrap" LineHeight="20" Margin="0,0,0,10">
                             <Run FontWeight="Bold" Foreground="#D32F2F">🗑️ SECURE DELETE IS PERMANENT:</Run>
                             <LineBreak/>
-                            When "Secure Delete" is enabled, the original file is <Run FontWeight="Bold">PERMANENTLY DESTROYED</Run> with military-grade overwriting. This action is <Run FontWeight="Bold">IRREVERSIBLE</Run>. Recovery is impossible even with professional data recovery tools.
+                            When "Secure Delete" is enabled, SecureVault performs a <Run FontWeight="Bold">best-effort overwrite</Run> of the original file and then deletes it. This action is typically irreversible, but <Run FontWeight="Bold">cannot be guaranteed</Run> on SSD/NVMe drives, modern filesystems (journaling/snapshots), or systems with TRIM/restore features. For high-assurance needs, use full-disk encryption and vendor-recommended secure erase.
                         </TextBlock>
 
                         <Border Background="#FFEBEE" Padding="12" CornerRadius="4" Margin="0,10,0,10">

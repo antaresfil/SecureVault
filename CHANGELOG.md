@@ -3,41 +3,19 @@ All notable changes to this project will be documented in this file.
 
 The format is based on **Keep a Changelog**, and this project follows **Semantic Versioning**.
 
-## [2.1.3] - 2026-02-15
+## [2.0.1] - 2026-02-18
 
-### Changed
-- About window now shows the build version automatically from assembly metadata.
-- Updated application metadata (description) to remove MFA references.
+### Security / reliability fixes
 
-### Added
-- Embedded application icon for executable (Win32 icon) and WPF application icon.
+- **Fixed master-key zeroing bug**: `DeriveMasterKey` no longer returns a buffer that is later zeroed in-place; returned material is cloned before cleanup.
+- **Fixed integer overflow on payload sizing**: explicit bounds checks and `checked` arithmetic prevent silent overflows (e.g., near 2 GB).
+- **Fixed infinite loop in `SecureDelete` on 0-byte files**: empty files are deleted immediately.
+- **Fixed crash in metadata reading** when an encrypted file disappears mid-read (`FileNotFoundException`, `IOException`, `UnauthorizedAccessException` now handled).
+- **Fixed duplicate error dialogs**: centralized UI error reporting to avoid double popups.
+- **Refactor**: removed unused `usedKeyfile` parameter from `LogEncryptionSuccess` to reduce ambiguity in logs.
 
-## [2.1.0] - 2026-02-15
-### Added
-- **File format v3**:
-  - AES-256-GCM with **AAD** (authenticated header)
-  - **Encrypted filename** (no longer stored in cleartext)
-- Safe ZIP extraction for folder restore (Zip Slip protection).
-- Automatic unique output naming to prevent overwrites (`name (1).ext`, ...).
+### Notes
 
-### Changed
-- **Keyfile privacy behavior**:
-  - SecureVault no longer stores or displays whether a keyfile was used.
-  - Decryption errors are privacy-preserving and do not disclose authentication mode.
-- `ReadFileMetadata()` now exposes only validity + version (no keyfile/password mode).
-
-### Fixed
-- Path traversal / arbitrary write prevention during decrypt (sanitize + path containment check).
-- Overwrite prevention for both encrypt and decrypt outputs.
-- ZIP Slip prevention during archive extraction.
-
-### Removed
-- NuGet dependencies:
-  - MFA
-  - MFA
-- Documentation references to MFA/MFA (to be reintroduced in a future MFA release).
-
-### Compatibility
-- **Decrypt** supports v1/v2/v3.
-- **Encrypt** produces v3.
-
+- No breaking changes.
+- No algorithm changes (AES-256-GCM + Argon2id).
+- SVLT container format remains **v2** (legacy filename-in-header).  

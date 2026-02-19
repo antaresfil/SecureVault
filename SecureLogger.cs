@@ -1,3 +1,8 @@
+// SecureVault
+// Copyright (c) 2026 Massimo Parisi
+// SPDX-License-Identifier: AGPL-3.0-only
+// Dual-licensed: AGPL-3.0-only or commercial. See LICENSE.
+//
 using System;
 using System.IO;
 
@@ -9,7 +14,7 @@ namespace SecureVault.Core
     public static class SecureLogger
     {
         private static readonly object _lockObj = new object();
-        private static string _logPath = null;
+        private static string? _logPath = null;
 
         /// <summary>
         /// Logs a security event (without sensitive data like passwords or keys)
@@ -36,12 +41,11 @@ namespace SecureVault.Core
         /// <summary>
         /// Logs successful encryption
         /// </summary>
-        public static void LogEncryptionSuccess(string filename, bool usedKeyfile, long fileSize)
+        public static void LogEncryptionSuccess(string filename, long fileSize)
         {
-            LogSecurityEvent("ENCRYPT_SUCCESS", 
+            LogSecurityEvent("ENCRYPT_SUCCESS",
                 $"File: {SanitizeFilename(filename)}, " +
-                $"Size: {fileSize} bytes, " +
-                $"Keyfile: {(usedKeyfile ? "Yes" : "No")}");
+                $"Size: {fileSize} bytes");
         }
 
         /// <summary>

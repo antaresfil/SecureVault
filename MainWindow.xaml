@@ -109,8 +109,8 @@
                     <!-- Operation Mode - SPOSTATO IN ALTO -->
                     <GroupBox Header="⚙️ Operation" Margin="0,0,0,15" Padding="15">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <RadioButton x:Name="EncryptRadioButton" Content="🔒 Encrypt File" IsChecked="True" Margin="15,5" GroupName="Operation" FontSize="16" FontWeight="SemiBold"/>
-                            <RadioButton x:Name="DecryptRadioButton" Content="🔓 Decrypt File" Margin="15,5" GroupName="Operation" FontSize="16" FontWeight="SemiBold"/>
+                            <RadioButton x:Name="EncryptRadioButton" Content="🔒 Encrypt File" IsChecked="True" Margin="15,5" GroupName="Operation" FontSize="16" FontWeight="SemiBold" Checked="OperationMode_Changed"/>
+                            <RadioButton x:Name="DecryptRadioButton" Content="🔓 Decrypt File" Margin="15,5" GroupName="Operation" FontSize="16" FontWeight="SemiBold" Checked="OperationMode_Changed"/>
                         </StackPanel>
                     </GroupBox>
 
@@ -159,8 +159,25 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <Label Content="Password:" Grid.Column="0" Width="100"/>
-                                <PasswordBox x:Name="PasswordBox" Grid.Column="1" PasswordChanged="AuthFactor_Changed"/>
+                                <Grid Grid.Column="1">
+    <PasswordBox x:Name="PasswordBox"
+                 PasswordChanged="PasswordBox_PasswordChanged"/>
+</Grid>
                             </Grid>
+
+                            <!-- Password confirmation (encrypt only) -->
+                            <StackPanel x:Name="ConfirmPasswordPanel" Margin="25,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Label Content="Confirm:" Grid.Column="0" Width="100"/>
+                                    <PasswordBox x:Name="ConfirmPasswordBox" Grid.Column="1" PasswordChanged="AuthFactor_Changed"/>
+                                </Grid>
+
+                                <TextBlock x:Name="PasswordMismatchText" Text="Passwords do not match." Foreground="#D32F2F" FontSize="12" Margin="100,4,0,0" Visibility="Collapsed"/>
+                            </StackPanel>
 
                             <!-- Keyfile (cryptographic factor) -->
                             <CheckBox x:Name="UseKeyFileCheckBox" Content="Use Keyfile (Cryptographic second factor)" Checked="AuthFactor_Changed" Unchecked="AuthFactor_Changed"/>

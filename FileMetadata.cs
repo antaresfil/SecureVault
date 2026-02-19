@@ -1,6 +1,11 @@
+// SecureVault
+// Copyright (c) 2026 Massimo Parisi
+// SPDX-License-Identifier: AGPL-3.0-only
+// Dual-licensed: AGPL-3.0-only or commercial. See LICENSE.
+//
 using System;
 
-namespace SecureVault
+namespace SecureVault.Core
 {
     /// <summary>
     /// Minimal, privacy-preserving metadata returned by ReadFileMetadata().
@@ -11,7 +16,7 @@ namespace SecureVault
         public bool IsValid { get; set; }
 
         /// <summary>
-        /// SecureVault container version (1/2 legacy, 3 current).
+        /// SecureVault container version (1 legacy, 2 current).
         /// </summary>
         public byte Version { get; set; }
 

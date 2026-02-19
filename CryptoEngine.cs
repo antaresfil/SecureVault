@@ -1,3 +1,8 @@
+// SecureVault
+// Copyright (c) 2026 Massimo Parisi
+// SPDX-License-Identifier: AGPL-3.0-only
+// Dual-licensed: AGPL-3.0-only or commercial. See LICENSE.
+//
 using System;
 using System.IO;
 using System.Linq;
@@ -41,6 +46,12 @@ namespace SecureVault.Core
             try
             {
                 // Read input file
+                // SECURITY FIX: guard against files too large for in-memory processing.
+                var inputInfo = new System.IO.FileInfo(inputPath);
+                if (inputInfo.Length > int.MaxValue)
+                    throw new InvalidOperationException(
+                        $"Input file is too large ({inputInfo.Length:N0} bytes). " +
+                        "Maximum supported size is 2 GB per file.");
                 byte[] fileBytes = File.ReadAllBytes(inputPath);
 
                 // Build plaintext package: [u16 filenameLen][filenameUtf8][fileBytes]
@@ -48,23 +59,29 @@ namespace SecureVault.Core
                 if (filenameBytes.Length > ushort.MaxValue)
                     throw new InvalidOperationException("Filename too long.");
 
-                int plaintextLen = 2 + filenameBytes.Length + fileBytes.Length;
-                byte[] plaintext = new byte[plaintextLen];
+                int plaintextLen;
+                checked
+                {
+                    plaintextLen = 2 + filenameBytes.Length + fileBytes.Length;
+                }
 
-                // Write filename length (little-endian) + filename + file bytes
-                BitConverter.TryWriteBytes(plaintext.AsSpan(0, 2), (ushort)filenameBytes.Length);
+                byte[] plaintext = new byte[plaintextLen];
+                // filenameLen (little-endian)
+                ushort fnLen = (ushort)filenameBytes.Length;
+                plaintext[0] = (byte)(fnLen & 0xFF);
+                plaintext[1] = (byte)((fnLen >> 8) & 0xFF);
                 Buffer.BlockCopy(filenameBytes, 0, plaintext, 2, filenameBytes.Length);
                 Buffer.BlockCopy(fileBytes, 0, plaintext, 2 + filenameBytes.Length, fileBytes.Length);
 
-                // Encrypt with AES-256-GCM (v3 uses AAD to authenticate the header)
+                // Encrypt with AES-256-GCM (v3: authenticate header via AAD)
                 byte[] ciphertext = new byte[plaintext.Length];
                 byte[] tag = new byte[TagSize];
 
-                byte[] aad = BuildAadV3(salt, nonce);
-
                 using (var aes = new AesGcm(encryptionKey, TagSize))
                 {
+                    byte[] aad = BuildAadV3(salt, nonce);
                     aes.Encrypt(nonce, plaintext, ciphertext, tag, aad);
+                    CryptographicOperations.ZeroMemory(aad);
                 }
 
                 // Determine output path and prevent overwrite
@@ -75,22 +92,20 @@ namespace SecureVault.Core
                 }
                 finalOutputPath = GetUniquePath(finalOutputPath);
 
-                // Write encrypted file with header (v3)
+                // Write encrypted file with header (v3: no cleartext filename; header is authenticated via AAD)
                 using (var fs = new FileStream(finalOutputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var bw = new BinaryWriter(fs))
                 {
                     bw.Write(Encoding.ASCII.GetBytes("SVLT")); // signature
-                    bw.Write((byte)3); // Version 3 (AAD + encrypted filename)
-
+                    bw.Write((byte)3); // Format version 3
                     bw.Write(salt);
                     bw.Write(nonce);
                     bw.Write(tag);
-
-                    // Encrypted payload (includes encrypted filename)
                     bw.Write(ciphertext);
                 }
 
                 // Secure cleanup
+
                 CryptographicOperations.ZeroMemory(fileBytes);
                 CryptographicOperations.ZeroMemory(plaintext);
                 CryptographicOperations.ZeroMemory(ciphertext);
@@ -107,13 +122,13 @@ namespace SecureVault.Core
         /// </summary>
         /// </summary>
         
-        public static FileMetadata ReadFileMetadata(string filePath)
+        public static FileMetadata? ReadFileMetadata(string filePath)
         {
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException("File not found", filePath);
-
             try
             {
+                if (!File.Exists(filePath))
+                    return null;
+
                 using (var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
                 using (var br = new BinaryReader(fs))
                 {
@@ -134,7 +149,11 @@ namespace SecureVault.Core
                     };
                 }
             }
-            catch
+            catch (IOException)
+            {
+                return null;
+            }
+            catch (UnauthorizedAccessException)
             {
                 return null;
             }
@@ -158,7 +177,7 @@ namespace SecureVault.Core
                 if (version != 1 && version != 2 && version != 3)
                     throw new InvalidDataException($"Unsupported file version: {version}");
 
-                // v2 includes a flags byte (ignored for privacy); v1 and v3 do not
+                // v2 includes a flags byte (ignored for privacy); v1 does not
                 if (version == 2)
                 {
                     _ = br.ReadByte(); // flags (ignored)
@@ -179,7 +198,15 @@ namespace SecureVault.Core
                 }
 
                 // Read encrypted payload
-                byte[] ciphertext = br.ReadBytes((int)(fs.Length - fs.Position));
+                // SECURITY FIX: guard against integer overflow for files > 2 GB.
+                // Casting a long > int.MaxValue to int silently wraps to a negative number,
+                // causing ReadBytes to allocate a wrong-sized buffer and corrupt data.
+                long remainingBytes = fs.Length - fs.Position;
+                if (remainingBytes > int.MaxValue)
+                    throw new InvalidDataException(
+                        $"Encrypted payload is too large ({remainingBytes:N0} bytes). " +
+                        "Maximum supported size is 2 GB per file.");
+                byte[] ciphertext = br.ReadBytes((int)remainingBytes);
 
                 // Derive decryption key
                 byte[] decryptionKey = DeriveKey(masterKey, salt);
@@ -370,26 +397,40 @@ private static string GetUniquePath(string path)
 
             var fileInfo = new FileInfo(filePath);
             long fileLength = fileInfo.Length;
-            
-            byte[] buffer = new byte[Math.Min(4096, fileLength)];
-            
-            using (var fs = new FileStream(filePath, FileMode.Open, FileAccess.Write))
+
+            // Empty file: nothing to overwrite (avoid 0-byte buffer infinite loop)
+            if (fileLength == 0)
+            {
+                File.Delete(filePath);
+                return;
+            }
+
+            // Clamp passes
+            if (passes < 1) passes = 1;
+
+            int bufLen = (int)Math.Min(4096L, fileLength);
+            byte[] buffer = new byte[bufLen];
+
+            using (var rng = RandomNumberGenerator.Create())
             {
                 for (int pass = 0; pass < passes; pass++)
                 {
-                    fs.Position = 0;
-                    
-                    for (long written = 0; written < fileLength; written += buffer.Length)
+                    using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Write, FileShare.None);
+
+                    long written = 0;
+                    while (written < fileLength)
                     {
+                        rng.GetBytes(buffer);
+
                         int toWrite = (int)Math.Min(buffer.Length, fileLength - written);
-                        RandomNumberGenerator.Fill(buffer.AsSpan(0, toWrite));
                         fs.Write(buffer, 0, toWrite);
+                        written += toWrite;
                     }
-                    
+
                     fs.Flush(true);
                 }
             }
-            
+
             File.Delete(filePath);
         }
     }
