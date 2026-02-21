@@ -1,371 +1,170 @@
-# Deployment e Testing Guide
+# Deployment and Testing Guide
 
-## Prerequisiti per lo Sviluppo
+This document describes how to build, test, package, and deploy
+SecureVault v2.x.
 
-### Software Necessario
-1. **.NET 8 SDK** (non solo Runtime)
-   - Download: https://dotnet.microsoft.com/download/dotnet/8.0
-   - Versione minima: 8.0.0
-   - Verifica installazione: `dotnet --version`
+Target framework: **.NET 8 (Windows WPF)**\
+Supported platform: **Windows 10/11 x64**
 
-2. **Visual Studio 2022** (opzionale ma consigliato)
-   - Community Edition (gratuita) o superiore
-   - Workload: ".NET Desktop Development"
-   - Oppure: Visual Studio Code + C# extension
+------------------------------------------------------------------------
 
-3. **Windows 10/11** (per eseguire l'app WPF)
-   - 64-bit
-   - .NET 8 Desktop Runtime installato
+## Development Prerequisites
 
-### Hardware Opzionale
+### Required Software
 
-## Setup del Progetto
+1.  **.NET 8 SDK** (SDK, not only Runtime)\
+    Download: https://dotnet.microsoft.com/download/dotnet/8.0\
+    Minimum version: 8.0.0
 
-### 1. Preparazione
+    Verify installation:
 
-```bash
-# Clona o scarica il progetto
+    ``` bash
+    dotnet --version
+    ```
+
+2.  **Visual Studio 2022** (recommended)
+
+    -   Community Edition or higher\
+    -   Workload: ".NET Desktop Development"
+
+    Alternative: Visual Studio Code + C# extension
+
+3.  **Windows 10/11 (64-bit)**\
+    Required for WPF execution
+
+------------------------------------------------------------------------
+
+## Project Setup
+
+### 1. Prepare Workspace
+
+``` bash
 cd SecureVault
-
-# Verifica struttura file
 dir
-# Dovresti vedere:
-# - SecureVault.sln
-# - SecureVault.csproj
-# - *.cs files
-# - *.xaml files
-# - README.md
 ```
 
-### 2. Restore delle Dipendenze
+Expected structure: - SecureVault.sln - SecureVault.csproj - *.cs
+files - *.xaml files - README.md
 
-```bash
-# Restore pacchetti NuGet
+------------------------------------------------------------------------
+
+### 2. Restore Dependencies
+
+``` bash
 dotnet restore
-
-# Output atteso:
-# Determining projects to restore...
-# Restored SecureVault.csproj (in XXX ms).
 ```
 
-### 3. Build del Progetto
+------------------------------------------------------------------------
 
-```bash
-# Build Debug (per sviluppo)
+### 3. Build Project
+
+**Debug build (development):**
+
+``` bash
 dotnet build --configuration Debug
-
-# Build Release (per distribuzione)
-dotnet build --configuration Release
-
-# Output atteso:
-# Build succeeded.
-#     0 Warning(s)
-#     0 Error(s)
 ```
 
-### 4. Esecuzione
+**Release build (distribution):**
 
-```bash
-# Run diretto
+``` bash
+dotnet build --configuration Release
+```
+
+------------------------------------------------------------------------
+
+### 4. Run Application
+
+``` bash
 dotnet run
+```
 
-# Oppure esegui l'exe compilato
+Or:
+
+``` bash
 cd bin\Release\net8.0-windows
 SecureVault.exe
 ```
 
-## Testing
+------------------------------------------------------------------------
 
-### Test Base - Solo Password
+# Functional Testing
 
-1. **Avvia l'applicazione**
-2. **Clicca "Browse"** e seleziona un file di test (es. `test.txt`)
-3. **Spunta "Use Password"**
-4. **Inserisci password**: `TestPassword123!`
-5. **Seleziona "Encrypt File"**
-6. **Clicca "Execute"**
-7. **Verifica**: File `.svlt` creato
+## Basic Encryption Test (Password Mode)
 
-**Test Decryption**:
-1. **Seleziona il file `.svlt`**
-2. **Inserisci stessa password**: `TestPassword123!`
-3. **Seleziona "Decrypt File"**
-4. **Clicca "Execute"**
-5. **Verifica**: File originale ripristinato
+1.  Launch the application\
+2.  Select a test file (e.g. `test.txt`)\
+3.  Enable "Use Password"\
+4.  Enter password: `TestPassword123!`\
+5.  Select "Encrypt File"\
+6.  Click "Execute"\
+7.  Verify `.svlt` file is created
 
+------------------------------------------------------------------------
 
-2. **Copia il segreto** mostrato nel popup
-3. **Apri Google Authenticator** (smartphone)
-4. **Aggiungi account** → Inserisci segreto manualmente
-5. **Nome**: SecureVault Test
-6. **Segreto**: [quello generato]
-7. **Torna all'app** e inserisci il codice a 6 cifre
-8. **Procedi con encryption/decryption**
+## Decryption Test
 
+1.  Select the `.svlt` file\
+2.  Enter the same password\
+3.  Select "Decrypt File"\
+4.  Click "Execute"\
+5.  Verify original file is restored
 
-**Prerequisiti**:
+------------------------------------------------------------------------
 
-**Procedura**:
-5. **Procedi con encryption/decryption**
+## Secure Deletion Test
 
-### Test Multi-Fattore
+1.  Create a test file\
+2.  Enable "Securely delete original file"\
+3.  Execute encryption\
+4.  Verify original file no longer exists
 
-**Combinazione consigliata per test completo**:
-- Password: `SecureTest2024!`
+------------------------------------------------------------------------
 
-**Verifica**:
-1. File crittografato richiede TUTTI i fattori per decryption
-2. Password sbagliata → Errore
+# Build for Distribution
 
-### Test Secure Deletion
+## Self-Contained Publish (Recommended)
 
-1. **Crea file di test** con contenuto riconoscibile
-2. **Spunta "Securely delete original file"**
-3. **Esegui encryption**
-4. **Verifica**: File originale non esiste più
-5. **Tenta recovery con tool**: Dovrebbe essere impossibile
-
-## Build per Distribuzione
-
-### Build Standard
-
-```bash
-dotnet build --configuration Release
-```
-
-Output in: `bin\Release\net8.0-windows\`
-
-### Build Self-Contained (Consigliato)
-
-```bash
-dotnet publish --configuration Release \
-  --output ./publish \
-  --self-contained true \
-  --runtime win-x64 \
-  -p:PublishSingleFile=true \
+``` bash
+dotnet publish --configuration Release ^
+  --output ./publish ^
+  --self-contained true ^
+  --runtime win-x64 ^
+  -p:PublishSingleFile=true ^
   -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-**Vantaggi**:
-- Singolo file .exe
-- Include .NET Runtime
-- Non richiede .NET installato sul PC target
-- Dimensione: ~80-100 MB
+Output:
 
-**Output**: `publish\SecureVault.exe`
+    publish\SecureVault.exe
 
-### Build Script Automatico
+------------------------------------------------------------------------
 
-Usa il file `build.bat` fornito:
+# Packaging for Distribution
 
-```bash
-build.bat
+``` bash
+mkdir SecureVault-Release
+copy publish\SecureVault.exe SecureVault-Release\
+copy README.md SecureVault-Release\
+Compress-Archive -Path SecureVault-Release -DestinationPath SecureVault-Release.zip
 ```
 
-Questo script:
-1. Verifica .NET SDK
-2. Restore pacchetti
-3. Build Release
-4. Publish self-contained
-5. Mostra summary
+------------------------------------------------------------------------
 
-## Packaging per Distribuzione
+# Versioning Strategy
 
-### Opzione 1: ZIP Archive
+Semantic Versioning (SemVer):
 
-```bash
-# Crea cartella distribuzione
-mkdir SecureVault-v1.0
+-   MAJOR.MINOR.PATCH\
+-   2.0.0 → First stable production release\
+-   2.0.1 → Security and stability improvements
 
-# Copia file necessari
-copy publish\SecureVault.exe SecureVault-v1.0\
-copy README.md SecureVault-v1.0\
-copy GUIDA_RAPIDA_IT.md SecureVault-v1.0\
+------------------------------------------------------------------------
 
-# Crea ZIP
-# Usa 7-Zip o PowerShell:
-Compress-Archive -Path SecureVault-v1.0 -DestinationPath SecureVault-v1.0.zip
-```
+# Documentation
 
-### Opzione 2: Installer (Avanzato)
+-   README.md → User Guide\
+-   SECURITY_WHITEPAPER.md → Cryptographic and architectural details
 
-Usa WiX Toolset o Inno Setup per creare installer .msi o .exe
+------------------------------------------------------------------------
 
-**WiX esempio**:
-```xml
-<!-- Richiede WiX Toolset installato -->
-<!-- Crea file Product.wxs per installer MSI -->
-```
-
-## Troubleshooting Build
-
-### Errore: "SDK not found"
-**Soluzione**: Installa .NET 8 SDK da microsoft.com
-
-### Errore: "Package restore failed"
-**Soluzione**:
-```bash
-# Clear NuGet cache
-dotnet nuget locals all --clear
-# Retry restore
-dotnet restore
-```
-
-**Soluzione**:
-```bash
-# Manually install package
-```
-
-### Errore: "WPF not supported"
-**Causa**: Stai provando su Linux/Mac
-**Soluzione**: Build solo su Windows (WPF richiede Windows)
-
-### Warning: "Platform specific"
-**Normale**: WPF è specifico per Windows
-**Azione**: Ignora o aggiungi `<RuntimeIdentifier>win-x64</RuntimeIdentifier>` al .csproj
-
-## Verifica Qualità
-
-### Code Quality Checklist
-
-- [ ] Nessun warning nel build
-- [ ] Tutti i test passano
-- [ ] Nessuna dipendenza mancante
-- [ ] File README.md presente
-- [ ] Documentazione completa
-- [ ] Esempi funzionanti
-
-### Security Checklist
-
-- [ ] Credenziali mai hardcoded
-- [ ] Memoria pulita dopo uso (ZeroMemory)
-- [ ] Errori non rivelano info sensibili
-- [ ] File format validato
-- [ ] Random number generation sicuro
-
-### User Experience Checklist
-
-- [ ] UI responsive
-- [ ] Messaggi errore chiari
-- [ ] Progress indicator durante operations
-- [ ] Setup guide accessibile
-- [ ] File selection intuitiva
-- [ ] Validation in tempo reale
-
-## Continuous Integration (CI)
-
-### GitHub Actions Example
-
-```yaml
-# .github/workflows/build.yml
-name: Build SecureVault
-
-on: [push, pull_request]
-
-jobs:
-  build:
-    runs-on: windows-latest
-    
-    steps:
-    - uses: actions/checkout@v3
-    
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v3
-      with:
-        dotnet-version: 8.0.x
-    
-    - name: Restore dependencies
-      run: dotnet restore
-    
-    - name: Build
-      run: dotnet build --configuration Release --no-restore
-    
-    - name: Test
-      run: dotnet test --no-restore --verbosity normal
-```
-
-## Performance Testing
-
-### Benchmark Files
-
-Test con file di diverse dimensioni:
-- Small: 1 MB
-- Medium: 100 MB
-- Large: 1 GB
-- XLarge: 10 GB
-
-**Metrica attesa**:
-- Encryption speed: 50-100 MB/s
-- Decryption speed: 50-100 MB/s
-- Memory usage: ~100 MB + file size
-
-### Profiling
-
-Usa Visual Studio Profiler:
-1. Debug → Performance Profiler
-2. Seleziona "CPU Usage" e "Memory Usage"
-3. Start profiling
-4. Esegui operazioni test
-5. Stop e analizza
-
-## Deployment Environments
-
-### Development
-- Windows 11 Dev Machine
-- .NET 8 SDK
-- Visual Studio 2022
-
-### Testing
-- Windows 10/11 Clean VM
-- Solo .NET 8 Runtime
-- Test tutte le features
-
-### Production
-- Windows 10+ (1809 or later)
-- Self-contained build
-- Nessuna dipendenza esterna
-
-## Maintenance
-
-### Aggiornamenti Consigliati
-
-**Mensile**:
-- Update NuGet packages
-- Security patches
-- Bug fixes
-
-**Trimestrale**:
-- .NET SDK updates
-- Feature enhancements
-- Performance optimizations
-
-**Annuale**:
-- Major version release
-- Breaking changes (se necessario)
-- Crypto library updates
-
-### Versioning Strategy
-
-Usa Semantic Versioning (SemVer):
-- MAJOR.MINOR.PATCH
-- 1.0.0 → Initial release
-- 1.1.0 → New feature
-- 1.1.1 → Bug fix
-
-## Support e Community
-
-### Issue Tracking
-- GitHub Issues per bug reports
-- Feature requests via discussions
-- Security issues: private disclosure
-
-### Documentation
-- README.md → User guide
-- SECURITY_WHITEPAPER.md → Technical details
-- GUIDA_RAPIDA_IT.md → Quick start (Italian)
-
----
-
-**Happy Building! 🚀**
-
-Per domande o problemi, consulta la documentazione completa o apri un issue su GitHub.
+For issues, open a GitHub Issue in the repository.
